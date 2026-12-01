@@ -23,11 +23,14 @@ async function render() {
     cd.innerHTML = '风控状态: <b>正常</b>';
   }
 
-  // 缓存计数
+  // 缓存计数(区分有效卡片与碰撞/失败记录)
   const hc = all.hashCache ? Object.keys(all.hashCache).length : 0;
-  const uc = all.userCacheP ? Object.keys(all.userCacheP).length : 0;
+  const uc = Object.values(all.userCacheP || {});
+  const valid = uc.filter((v) => v && !v.neg).length;
+  const neg = uc.length - valid;
   document.getElementById('counts').innerHTML =
-    `缓存: <b>${hc}</b> 条hash还原 · <b>${uc}</b> 张用户卡片`;
+    `缓存: <b>${hc}</b> 条hash还原 · <b>${valid}</b> 张用户卡片` +
+    (neg ? ` · <b>${neg}</b> 条碰撞/失败记录` : '');
 
   // 弹幕缓存列表
   const list = document.getElementById('segList');
