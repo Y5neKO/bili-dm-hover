@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "B站弹幕发送者悬浮查询",
   "description": "悬停右侧弹幕列表面板,自动还原弹幕发送者UID并显示用户信息(基于CRC32哈希还原)",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "icons": {
     "16": "icon16.png",
     "48": "icon48.png",

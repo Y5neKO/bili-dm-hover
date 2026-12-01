@@ -34,14 +34,15 @@ async function render() {
   const segs = Object.entries(all).filter(([k]) => k.startsWith('seg:'));
   list.innerHTML = segs.length ? '' : '<div class="empty">暂无弹幕缓存(打开视频页后自动生成)</div>';
   for (const [k, v] of segs) {
-    if (!v || !v.map) continue;
+    if (!v) continue;
+    const count = v.items ? v.items.reduce((n, it) => n + it[2].length, 0) : (v.map ? v.map.length : 0);
     const cid = k.slice(4);
     const expired = Date.now() - v.t > SEG_TTL;
     const row = document.createElement('div');
     row.className = 'row';
     row.innerHTML =
       `<div><span class="cid">cid ${cid}</span>` +
-      `<span class="meta">${v.map.length} 条 · ${fmtT(v.t)}${expired ? ' · 已过期' : ''}</span></div>`;
+      `<span class="meta">${count} 条 · ${fmtT(v.t)}${expired ? ' · 已过期' : ''}</span></div>`;
     const del = document.createElement('button');
     del.textContent = '删除';
     del.onclick = async () => {
