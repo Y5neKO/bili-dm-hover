@@ -67,8 +67,6 @@
   }
 
   // ---------- 数据加载(带持久缓存,防风控) ----------
-  // URL 带 #bdm-refresh 时强制绕过弹幕缓存
-  const FORCE = /bdm-refresh/.test(location.hash);
   const SEG_TTL = 24 * 3600 * 1000;      // 弹幕缓存 24h
   const USER_PERSIST_TTL = 7 * 24 * 3600 * 1000;
 
@@ -143,9 +141,9 @@
     } catch (e) { /* ignore */ }
   }
 
-  async function loadDanmaku(cid) {
+  async function loadDanmaku(cid, force = false) {
     const cacheKey = 'seg:' + cid;
-    if (!FORCE) {
+    if (!force) {
       try {
         const { [cacheKey]: c } = await chrome.storage.local.get(cacheKey);
         if (c && Date.now() - c.t < SEG_TTL && c.map && c.map.length) {
@@ -160,7 +158,7 @@
     }
 
     const blockedUntil = await getBlockUntil();
-    if (Date.now() < blockedUntil && !FORCE) {
+    if (Date.now() < blockedUntil && !force) {
       loadState = 'error';
       loadErr = `风控冷却中,剩 ${Math.ceil((blockedUntil - Date.now()) / 60000)} 分钟,期间不发请求`;
       document.documentElement.dataset.bdmState = `cooldown:${Math.ceil((blockedUntil - Date.now()) / 60000)}min`;
@@ -196,7 +194,7 @@
       await new Promise((r) => setTimeout(r, 300)); // 分段间隔,降低风控概率
     }
     loadState = dmMap.size ? 'ready' : 'error';
-    if (loadState === 'error') loadErr = loadErr || '未拉取到弹幕数据(可能被风控,几分钟后重试或加 #bdm-refresh)';
+    if (loadState === 'error') loadErr = loadErr || '未拉取到弹幕数据(可能被风控,可点击插件图标管理缓存)';
     // 调试: 控制台查看 document.documentElement.dataset.bdmState
     document.documentElement.dataset.bdmState = loadState + ':' + dmMap.size + (loadErr ? ':' + loadErr : '');
 
@@ -264,11 +262,11 @@
   }
 
   let loadedKey = '';
-  async function initLoad() {
+  async function initLoad(force = false) {
     const t = parseUrl();
     if (!t) return;
     const key = `${t.type}:${t.id}:${t.p}`;
-    if (key === loadedKey) return;
+    if (!force && key === loadedKey) return;
     loadedKey = key;
     const cid = await fetchCid();
     if (!cid) {
@@ -279,8 +277,13 @@
       }
       return;
     }
-    loadDanmaku(cid);
+    loadDanmaku(cid, force);
   }
+
+  // popup「刷新当前视频弹幕」消息
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg && msg.type === 'bdm-refresh') initLoad(true);
+  });
 
   // SPA 路由/换P 监听
   setInterval(initLoad, 2000);
